@@ -1,0 +1,9 @@
+{
+  "name": "APTIS Listening Dự Kiến Thi — 6 Đề Trộn",
+  "short_name": "APTIS Trộn",
+  "description": "6 đề nghe APTIS dự kiến thi (Trộn 1, 16, 29, 53, 54, 58) đối chiếu trực tiếp file nghe từ Test 1–17, học 4 bước, dịch song ngữ & sổ từ vựng",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#2563eb"
+}
