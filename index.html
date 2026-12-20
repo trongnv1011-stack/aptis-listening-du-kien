@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#2563eb" />
-  <link rel="manifest" href="manifest.json" />
+  <link rel="manifest" href="manifest.json?v=20261220_11de" />
   <title>APTIS Listening Trọng Điểm 20–21/12 (11 Đề)</title>
   <style>
     :root {
@@ -294,7 +294,7 @@
   </div>
 
   <audio id="player" preload="metadata"></audio>
-  <script src="data.js"></script>
+  <script src="data.js?v=20261220_11de"></script>
   <script>
     const LOCAL_KEY = 'aptis_listening_du_kien_6tron_v1';
     const SPEEDS = [0.75, 0.85, 1.0, 1.15, 1.25];
@@ -1063,18 +1063,23 @@
 
       const b21 = APTIS_TESTS.filter(t => t.batch === '20-21/12');
       const b18 = APTIS_TESTS.filter(t => t.batch === '18/12');
+      const hasBatches = b21.length > 0 || b18.length > 0;
       const renderTestBtn = (tObj) => {
         const done = !!state.step1Submitted[ptKey(state.part, tObj.test)];
         const active = String(state.testNum) === String(tObj.test);
-        return `<button class="btn ${active?'btn-active':(done?'btn-success':'')}" style="padding:6px 10px" onclick="switchTest('${escA(tObj.test)}')">${done?'✓ ':''}${esc(tObj.title)}${tObj.isNew?' ✨':''}</button>`;
+        return `<button class="btn ${active?'btn-active':(done?'btn-success':'')}" style="padding:6px 10px" onclick="switchTest('${escA(tObj.test)}')">${done?'✓ ':''}${esc(tObj.title||('Trộn '+tObj.test))}${tObj.isNew?' ✨':''}</button>`;
       };
       const curTitle = getTestTitle(state.testNum);
       const testBar = `
         <div class="card" style="padding:10px 12px;gap:8px">
-          <div class="batch-lbl">🔥 Trọng điểm thi 20–21/12 (6 đề · ✨ Mới thêm):</div>
-          <div class="row wrap" style="gap:6px">${b21.map(renderTestBtn).join('')}</div>
-          <div class="batch-lbl" style="margin-top:2px">📌 Đợt ngày 18/12 (5 đề còn lại):</div>
-          <div class="row wrap" style="gap:6px">${b18.map(renderTestBtn).join('')}</div>
+          ${hasBatches ? `
+            <div class="batch-lbl">🔥 Trọng điểm thi 20–21/12 (${b21.length} đề · ✨ Mới thêm):</div>
+            <div class="row wrap" style="gap:6px">${b21.map(renderTestBtn).join('')}</div>
+            <div class="batch-lbl" style="margin-top:2px">📌 Đợt ngày 18/12 (${b18.length} đề còn lại):</div>
+            <div class="row wrap" style="gap:6px">${b18.map(renderTestBtn).join('')}</div>
+          ` : `
+            <div class="row wrap" style="gap:6px">${APTIS_TESTS.map(renderTestBtn).join('')}</div>
+          `}
           <div class="row between wrap" style="gap:6px;padding-top:6px;border-top:1px solid var(--border)">
             <div class="row wrap" style="gap:6px">
               ${[[1,'B1 · Thi thật (2 lượt)'],[2,'B2 · Soát lại'],[3,'B3 · Dịch & Nạp từ'],[4,'B4 · Shadowing']]
