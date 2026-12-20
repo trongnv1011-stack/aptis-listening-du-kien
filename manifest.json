@@ -1,7 +1,7 @@
 {
-  "name": "APTIS Listening Dự Kiến Thi — 6 Đề Trộn",
-  "short_name": "APTIS Trộn",
-  "description": "6 đề nghe APTIS dự kiến thi (Trộn 1, 16, 29, 53, 54, 58) đối chiếu trực tiếp file nghe từ Test 1–17, học 4 bước, dịch song ngữ & sổ từ vựng",
+  "name": "APTIS Listening Trọng Điểm 20–21/12 & 18/12 (11 Đề)",
+  "short_name": "APTIS 21/12",
+  "description": "11 đề nghe APTIS trọng điểm (6 đề 20–21/12 + 5 đề 18/12), đối chiếu file nghe Test 1–17, Keyword gợi ý nghe, học 4 bước & Flashcard tổng hợp từ vựng",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f6f7fb",

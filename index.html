@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#2563eb" />
   <link rel="manifest" href="manifest.json" />
-  <title>APTIS Listening Dự Kiến Thi — 6 Đề Trộn</title>
+  <title>APTIS Listening Trọng Điểm 20–21/12 (11 Đề)</title>
   <style>
     :root {
       --bg: #f6f7fb;
@@ -160,6 +160,16 @@
       background: var(--card); color: var(--text); font-size: 13px;
     }
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .kw-box {
+      background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3;
+      border-radius: 12px; padding: 8px 11px; font-size: 12.5px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .kw-chip {
+      background: #fff; border: 1px solid #a5b4fc; color: #312e81;
+      padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12px;
+    }
+    .batch-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -169,10 +179,10 @@
       <div class="row between">
         <div style="min-width:0">
           <div class="row">
-            <h1>APTIS Listening · 6 Đề Dự Kiến</h1>
+            <h1>APTIS Listening · Trọng Điểm 20–21/12</h1>
             <span class="pill pill-ok">💾 Tự lưu</span>
           </div>
-          <div id="header-sub" class="sub">Trộn 1 · 16 · 29 · 53 · 54 · 58 (Đối chiếu file nghe từ Test 1–17)</div>
+          <div id="header-sub" class="sub">6 đề Trọng điểm 20–21/12 🔥 + 5 đề đợt 18/12 · Keyword nghe & Flashcard Từ vựng</div>
         </div>
         <div class="row">
           <button class="btn" onclick="openModal('tips-modal')">💡 Mẹo 14–15</button>
@@ -183,10 +193,10 @@
 
       <!-- Part-by-Part Mastery Tabs + Dedicated Vocab Hub -->
       <div class="scroll-x" style="margin-top:8px">
-        <button id="ptab-1" class="btn" onclick="switchPart(1)">Part 1 · 6 đề (78 câu)</button>
-        <button id="ptab-2" class="btn" onclick="switchPart(2)">Part 2 · 6 đề (9 bài PB1/2)</button>
-        <button id="ptab-3" class="btn" onclick="switchPart(3)">Part 3 · 6 đề (24 ý)</button>
-        <button id="ptab-4" class="btn" onclick="switchPart(4)">Part 4 · 6 đề (15 bài PB1/2)</button>
+        <button id="ptab-1" class="btn" onclick="switchPart(1)">Part 1 · 11 đề (143 câu)</button>
+        <button id="ptab-2" class="btn" onclick="switchPart(2)">Part 2 · 11 đề (15 bài PB1/2)</button>
+        <button id="ptab-3" class="btn" onclick="switchPart(3)">Part 3 · 11 đề (44 ý)</button>
+        <button id="ptab-4" class="btn" onclick="switchPart(4)">Part 4 · 11 đề (26 bài PB1/2)</button>
         <button id="ptab-vocab" class="btn" onclick="openVocabHub()">📚 Sổ Từ Vựng (<span id="vocab-tab-count">0</span>)</button>
       </div>
     </header>
@@ -198,7 +208,7 @@
       <div class="dock-inner">
         <div class="row between">
           <div class="row" style="min-width:0">
-            <span id="dock-badge" class="pill">Trộn 1 · Câu 1</span>
+            <span id="dock-badge" class="pill">Trộn 38 · Câu 1</span>
             <span id="dock-status" class="sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Bấm ▶ để nghe</span>
           </div>
           <div class="row">
@@ -293,13 +303,13 @@
       view: 'practice', // 'practice' | 'vocab'
       part: 1,
       mode: 'tests',
-      testNum: 1,
+      testNum: '38',
       step: 1,
       qIdx: 0,
       p2Spk: 0,
       drillTab: 'tips',
       drillFilter: 'all',
-      drillTestFilter: 0,
+      drillTestFilter: 'batch21',
       fcIdx: 0,
       fcFlipped: false,
       fcFilter: 'todo',
@@ -307,6 +317,8 @@
       mixAns: {},
       mixSubmitted: false,
       vocabSubTab: 'list', // 'list' | 'flashcard' | 'quiz'
+      vocabSource: 'batch21', // 'batch21' | 'all11' | 'saved'
+      showS2Kw: false,
       vocabFilter: 'all',  // 'all' | 'todo' | 'done'
       vocabSearch: '',
       vFcIdx: 0,
@@ -338,7 +350,12 @@
     function loadLocal() {
       try {
         const raw = localStorage.getItem(LOCAL_KEY);
-        return raw ? { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) } : JSON.parse(JSON.stringify(defaultState));
+        const s = raw ? { ...JSON.parse(JSON.stringify(defaultState)), ...JSON.parse(raw) } : JSON.parse(JSON.stringify(defaultState));
+        if (!APTIS_TESTS.some(t => String(t.test) === String(s.testNum))) s.testNum = '38';
+        else s.testNum = String(s.testNum);
+        if (s.drillTestFilter === 0) s.drillTestFilter = 'batch21';
+        if (!s.vocabSource) s.vocabSource = 'batch21';
+        return s;
       } catch (e) { return JSON.parse(JSON.stringify(defaultState)); }
     }
 
@@ -347,7 +364,8 @@
     }
 
     // Data helpers
-    function getTestObj(tNum) { return APTIS_TESTS.find(t => t.test === tNum) || APTIS_TESTS[0]; }
+    function getTestObj(tNum) { return APTIS_TESTS.find(t => String(t.test) === String(tNum)) || APTIS_TESTS[0]; }
+    function getTestTitle(tNum) { return getTestObj(tNum).title || ('Trộn ' + tNum); }
     function getPartQuestions(tNum, part) { return getTestObj(tNum).questions.filter(q => q.part === part); }
     function getAllPartQuestions(part) {
       const list = [];
@@ -362,7 +380,7 @@
             (sp.vocab || []).forEach(v => {
               if (!seen[v.word]) {
                 seen[v.word] = true;
-                list.push({ word: v.word, meaning: v.meaning, source: `Trộn ${q.test} · 14.${i+1}`, qId: sp.id, test: q.test });
+                list.push({ word: v.word, meaning: v.meaning, source: `${getTestTitle(q.test)} · 14.${i+1}`, qId: sp.id, test: q.test });
               }
             });
           });
@@ -370,7 +388,7 @@
           (q.vocab || []).forEach(v => {
             if (!seen[v.word]) {
               seen[v.word] = true;
-              list.push({ word: v.word, meaning: v.meaning, source: `Trộn ${q.test} · Câu ${q.num}`, qId: q.id, test: q.test });
+              list.push({ word: v.word, meaning: v.meaning, source: `${getTestTitle(q.test)} · Câu ${q.num}`, qId: q.id, test: q.test });
             }
           });
         }
@@ -423,9 +441,9 @@
       if (!q) return { audioUrl: null, badge: '' };
       if (q.type === 'part2') {
         const sp = q.speakers[state.p2Spk] || q.speakers[0];
-        return { audioUrl: sp.audioUrl, badge: `Trộn ${q.test} · 14.${state.p2Spk+1}` };
+        return { audioUrl: sp.audioUrl, badge: `${getTestTitle(q.test)} · 14.${state.p2Spk+1}` };
       }
-      return { audioUrl: q.audioUrl, badge: `Trộn ${q.test} · Câu ${q.num}` };
+      return { audioUrl: q.audioUrl, badge: `${getTestTitle(q.test)} · Câu ${q.navLabel||q.num}` };
     }
 
     function playByUrl(url, badgeText, enforceLimit = false) {
@@ -579,7 +597,7 @@
     function switchPart(p) { player.pause(); currentAudioUrl = null; currentCounted = false; state.view = 'practice'; state.part = p; state.qIdx = 0; state.p2Spk = 0; persist(); render(); }
     function openVocabHub() { player.pause(); currentAudioUrl = null; currentCounted = false; state.view = 'vocab'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     function switchMode(m) { player.pause(); currentAudioUrl = null; currentCounted = false; state.mode = m; if (m==='drill'&&state.drillTab==='mix'&&!state.mixQs.length) generateMixQuiz(); render(); }
-    function switchTest(t) { player.pause(); currentAudioUrl = null; currentCounted = false; state.testNum = t; state.qIdx = 0; state.p2Spk = 0; persist(); render(); }
+    function switchTest(t) { player.pause(); currentAudioUrl = null; currentCounted = false; state.testNum = String(t); state.qIdx = 0; state.p2Spk = 0; state.showS2Kw = false; persist(); render(); }
     function switchStep(s) {
       player.pause(); currentCounted = false; state.step = s;
       if (s === 2) {
@@ -715,30 +733,37 @@
     }
 
     function renderPartHeader() {
-      const doneTests = [1,16,29,53,54,58].filter(t => state.step1Submitted[ptKey(state.part, t)]).length;
+      const allT = APTIS_TESTS.map(t => t.test);
+      const totalT = allT.length;
+      const doneTests = allT.filter(t => state.step1Submitted[ptKey(state.part, t)]).length;
       const allQs = getAllPartQuestions(state.part);
       const masteredCount = allQs.filter(q => state.masteredQs[q.id]).length;
-      const pct = Math.round(((doneTests / 6) * 50) + ((masteredCount / Math.max(1, allQs.length)) * 50));
-      const p1Done = [1,16,29,53,54,58].filter(t => state.step1Submitted[ptKey(1, t)]).length;
-      const hint = (state.part > 1 && p1Done < 6)
-        ? `<div class="tip-box" style="font-size:12px">💡 Gợi ý lộ trình: Bạn mới hoàn thành <b>${p1Done}/6 đề Part 1</b>. Nên luyện thuần thục trọn 6 đề Part 1 trước rồi sang Part ${state.part} nhé!</div>` : '';
+      const pct = Math.round(((doneTests / totalT) * 50) + ((masteredCount / Math.max(1, allQs.length)) * 50));
+      const p1Done21 = APTIS_TESTS.filter(t => t.batch === '20-21/12' && state.step1Submitted[ptKey(1, t.test)]).length;
+      const hint = (state.part > 1 && p1Done21 < 6)
+        ? `<div class="tip-box" style="font-size:12px">💡 Gợi ý ôn thi 21/12: Bạn đã hoàn thành <b>${p1Done21}/6 đề Part 1 trọng điểm 20–21/12</b>. Nên luyện chắc 6 đề trọng điểm trước nhé!</div>` : '';
 
       return `
         <div class="card">
           <div class="row between wrap">
             <div>
-              <strong>Chặng Part ${state.part} (Trộn 1 · 16 · 29 · 53 · 54 · 58)</strong>
-              <div class="sub">Đã thi: <b>${doneTests}/6 đề</b> · Đã thuộc lòng: <b>${masteredCount}/${allQs.length} câu</b></div>
+              <strong>Chặng Part ${state.part} (6 đề 20–21/12 + 5 đề 18/12)</strong>
+              <div class="sub">Đã thi: <b>${doneTests}/${totalT} đề</b> · Đã thuộc lòng: <b>${masteredCount}/${allQs.length} câu</b></div>
             </div>
             <div class="row">
-              <button class="btn ${state.mode==='tests'?'btn-active':''}" onclick="switchMode('tests')">📝 Luyện 6 Đề (4 Bước)</button>
-              <button class="btn ${state.mode==='drill'?'btn-active':''}" onclick="switchMode('drill')">🔥 Học thuộc lòng 6 Đề</button>
+              <button class="btn ${state.mode==='tests'?'btn-active':''}" onclick="switchMode('tests')">📝 Luyện 11 Đề (4 Bước)</button>
+              <button class="btn ${state.mode==='drill'?'btn-active':''}" onclick="switchMode('drill')">🔥 Học thuộc lòng</button>
             </div>
           </div>
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
           ${hint}
         </div>
       `;
+    }
+
+    function renderKeywordsBlock(kws) {
+      if (!kws || !kws.length) return '';
+      return `<div class="kw-box"><b>🎯 Keyword gợi ý nghe:</b> ${kws.map(k => `<span class="kw-chip">${esc(k)}</span>`).join('')}</div>`;
     }
 
     function renderMain() {
@@ -790,12 +815,34 @@
         .catch(() => prompt('Copy danh sách từ vựng:', txt));
     }
 
+    function getVocabPool(mode) {
+      const m = mode || state.vocabSource || 'batch21';
+      if (m === 'saved') return Object.values(state.savedVocab);
+      const map = new Map();
+      APTIS_TESTS.forEach(t => {
+        if (m === 'batch21' && t.batch !== '20-21/12') return;
+        const tLabel = t.title || ('Trộn ' + t.test);
+        t.questions.forEach(q => {
+          const items = q.type === 'part2' ? (q.speakers || []) : [q];
+          items.forEach(it => {
+            (it.vocab || []).forEach(v => {
+              const key = (v.word || '').trim().toLowerCase();
+              if (key && !map.has(key)) {
+                map.set(key, { word: v.word, meaning: v.meaning, source: `${tLabel} · Câu ${q.num}` });
+              }
+            });
+          });
+        });
+      });
+      return Array.from(map.values());
+    }
+
     function generateVocabQuiz() {
-      const saved = Object.values(state.savedVocab);
-      if (!saved.length) { state.vQuiz = []; return; }
-      const allPool = [...saved, ...getAllPart1Vocab()];
-      const shuffled = [...saved].sort(() => Math.random() - 0.5);
-      state.vQuiz = shuffled.map(item => {
+      const pool = getVocabPool(state.vocabSource);
+      if (!pool.length) { state.vQuiz = []; return; }
+      const allPool = getVocabPool('all11');
+      const sample = [...pool].sort(() => Math.random() - 0.5).slice(0, 20);
+      state.vQuiz = sample.map(item => {
         const distractors = [];
         const usedMeanings = new Set([item.meaning.toLowerCase()]);
         const candidates = [...allPool].sort(() => Math.random() - 0.5);
@@ -816,34 +863,44 @@
     }
 
     function renderVocabHub() {
-      const savedList = Object.values(state.savedVocab);
-      const total = savedList.length;
-      const doneCnt = savedList.filter(v => state.masteredVocab[v.word]).length;
+      const src = state.vocabSource || 'batch21';
+      const cnt21 = getVocabPool('batch21').length;
+      const cntAll = getVocabPool('all11').length;
+      const cntSaved = Object.keys(state.savedVocab).length;
+      const activeList = getVocabPool(src);
+      const total = activeList.length;
+      const doneCnt = activeList.filter(v => state.masteredVocab[v.word]).length;
       const todoCnt = total - doneCnt;
       const pct = total ? Math.round((doneCnt / total) * 100) : 0;
+      const srcTitle = src === 'batch21' ? '🔥 Từ vựng Trọng điểm 20–21/12' : (src === 'all11' ? '📦 Tổng hợp Từ vựng 11 Đề' : '📌 Sổ Từ Vựng Tự Lưu');
 
       const summaryCard = `
         <div class="card">
           <div class="row between wrap">
             <div>
-              <strong>📚 Sổ Từ Vựng Đã Lưu & Ôn Tập</strong>
-              <div class="sub">Đã lưu: <b>${total} từ</b> · Đã thuộc: <b style="color:var(--success)">${doneCnt}</b> · Cần ôn: <b style="color:var(--warning)">${todoCnt}</b></div>
+              <strong>📚 ${srcTitle}</strong>
+              <div class="sub">Tổng: <b>${total} từ</b> · Đã thuộc: <b style="color:var(--success)">${doneCnt}</b> · Cần ôn: <b style="color:var(--warning)">${todoCnt}</b></div>
             </div>
             <div class="row">
-              ${total ? `<button class="btn" onclick="copyAllSavedVocab()">📋 Copy danh sách</button>` : ''}
+              ${cntSaved ? `<button class="btn" onclick="copyAllSavedVocab()">📋 Copy từ đã lưu</button>` : ''}
               <button class="btn" onclick="switchPart(state.part)">← Quay lại luyện nghe</button>
             </div>
           </div>
+          <div class="row wrap" style="gap:6px">
+            <button class="btn ${src==='batch21'?'btn-active':''}" onclick="state.vocabSource='batch21'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">🔥 Trọng điểm 20–21/12 (${cnt21} từ)</button>
+            <button class="btn ${src==='all11'?'btn-active':''}" onclick="state.vocabSource='all11'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">📦 Cả 11 đề (${cntAll} từ)</button>
+            <button class="btn ${src==='saved'?'btn-active':''}" onclick="state.vocabSource='saved'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">📌 Từ tôi tự lưu (${cntSaved})</button>
+          </div>
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
-          <div class="scroll-x">
-            <button class="btn ${state.vocabSubTab==='list'?'btn-active':''}" onclick="state.vocabSubTab='list'; renderMain()">📋 Tổng hợp (${total})</button>
+          <div class="row wrap" style="gap:6px">
+            <button class="btn ${state.vocabSubTab==='list'?'btn-active':''}" onclick="state.vocabSubTab='list'; renderMain()">📋 Bảng tổng hợp (${total})</button>
             <button class="btn ${state.vocabSubTab==='flashcard'?'btn-active':''}" onclick="state.vocabSubTab='flashcard'; state.vFcFlipped=false; renderMain()">🃏 Flashcard lật thẻ</button>
-            <button class="btn ${state.vocabSubTab==='quiz'?'btn-active':''}" onclick="state.vocabSubTab='quiz'; generateVocabQuiz();">⚡ Trắc nghiệm nhanh</button>
+            <button class="btn ${state.vocabSubTab==='quiz'?'btn-active':''}" onclick="state.vocabSubTab='quiz'; generateVocabQuiz();">⚡ Trắc nghiệm nhanh (20 câu)</button>
           </div>
         </div>
       `;
 
-      const addBox = `
+      const addBox = src === 'saved' ? `
         <div class="card" style="padding:11px 12px;gap:8px">
           <strong style="font-size:13px">➕ Thêm từ vựng mới vào sổ của bạn</strong>
           <div class="row wrap">
@@ -852,39 +909,38 @@
             <button class="btn btn-primary" onclick="addCustomVocab()">+ Lưu từ</button>
           </div>
         </div>
-      `;
+      ` : '';
 
       if (!total) {
         return summaryCard + addBox + `
           <div class="card" style="text-align:center;padding:24px;gap:10px">
             <div style="font-size:28px">📖</div>
-            <strong>Sổ từ vựng của bạn đang trống!</strong>
-            <div class="sub">Bạn có thể bấm <b>+ Lưu</b> ở <b>Bước 3 (Dịch & Nạp từ)</b>, ở mục <b>🔥 Học thuộc lòng 6 Đề</b>, hoặc tự thêm từ ngay ở ô phía trên nhé!</div>
-            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
-              <button class="btn btn-primary" onclick="state.view='practice'; state.part=1; state.mode='drill'; state.drillTab='flashcards'; render()">Mở kho từ vựng Part 1 →</button>
-            </div>
+            <strong>Danh sách từ tự lưu đang trống!</strong>
+            <div class="sub">Bạn có thể bấm <b>🔥 Trọng điểm 20–21/12 (${cnt21} từ)</b> ngay ở trên để ôn Flashcard luôn, hoặc bấm <b>+ Lưu</b> ở Bước 3!</div>
           </div>
         `;
       }
 
       if (state.vocabSubTab === 'flashcard') {
-        let deck = savedList;
+        let deck = activeList;
         if (state.vocabFilter === 'todo') deck = deck.filter(v => !state.masteredVocab[v.word]);
         else if (state.vocabFilter === 'done') deck = deck.filter(v => !!state.masteredVocab[v.word]);
 
         const filterRow = `
-          <div class="scroll-x">
+          <div class="row wrap" style="gap:6px">
             <button class="btn ${state.vocabFilter==='all'?'btn-active':''}" onclick="state.vocabFilter='all'; state.vFcIdx=0; state.vFcFlipped=false; renderMain()">Tất cả (${total})</button>
             <button class="btn ${state.vocabFilter==='todo'?'btn-active':''}" onclick="state.vocabFilter='todo'; state.vFcIdx=0; state.vFcFlipped=false; renderMain()">🔁 Cần ôn (${todoCnt})</button>
             <button class="btn ${state.vocabFilter==='done'?'btn-active':''}" onclick="state.vocabFilter='done'; state.vFcIdx=0; state.vFcFlipped=false; renderMain()">✓ Đã thuộc (${doneCnt})</button>
+            <button class="btn" onclick="state.vFcIdx=Math.floor(Math.random()*${Math.max(1,deck.length)}); state.vFcFlipped=false; renderMain()">🎲 Thẻ ngẫu nhiên</button>
           </div>
         `;
         if (!deck.length) {
-          return summaryCard + filterRow + `<div class="card" style="text-align:center;padding:24px">🎉 Không còn từ nào trong mục này!</div>`;
+          return summaryCard + filterRow + `<div class="card" style="text-align:center;padding:24px">🎉 Tuyệt vời! Bạn đã thuộc hết các từ trong bộ lọc này!</div>`;
         }
         const idx = ((state.vFcIdx % deck.length) + deck.length) % deck.length;
         const card = deck[idx];
         const isDone = !!state.masteredVocab[card.word];
+        const isSaved = !!state.savedVocab[card.word];
 
         return summaryCard + filterRow + `
           <div class="card" style="gap:12px">
@@ -901,8 +957,9 @@
             </div>
             <div class="row between wrap">
               <button class="btn" onclick="state.vFcIdx--; state.vFcFlipped=false; renderMain()">‹ Trước</button>
-              <div class="row">
+              <div class="row wrap">
                 <button class="btn" onclick="speakWord('${escA(card.word)}')">🔊 Nghe đọc</button>
+                <button class="btn ${isSaved?'btn-success':''}" onclick="toggleSaveVocab('${escA(card.word)}','${escA(card.meaning)}','${escA(card.source)}')">${isSaved?'✓ Đã lưu':'+ Lưu'}</button>
                 <button class="btn btn-warn" onclick="state.masteredVocab['${escA(card.word)}']=false; persist(); state.vFcFlipped=false; state.vFcIdx++; renderMain()">🔁 Chưa thuộc</button>
                 <button class="btn btn-primary" onclick="state.masteredVocab['${escA(card.word)}']=true; persist(); state.vFcFlipped=false; state.vFcIdx++; renderMain()">✓ Đã thuộc</button>
               </div>
@@ -921,12 +978,12 @@
           <div class="card" style="padding:12px">
             <div class="row between wrap">
               <div>
-                <strong>⚡ Trắc nghiệm từ vựng đã lưu (${state.vQuiz.length} câu)</strong>
-                <div class="sub">${state.vQuizDone ? `Kết quả: <b>${score}/${state.vQuiz.length} câu đúng</b>` : 'Chọn nghĩa tiếng Việt đúng cho mỗi từ bạn đã lưu!'}</div>
+                <strong>⚡ Trắc nghiệm từ vựng (${state.vQuiz.length} câu ngẫu nhiên)</strong>
+                <div class="sub">${state.vQuizDone ? `Kết quả: <b>${score}/${state.vQuiz.length} câu đúng</b>` : 'Chọn nghĩa tiếng Việt đúng cho mỗi từ vựng trọng điểm!'}</div>
               </div>
               <div class="row">
                 ${!state.vQuizDone ? `<button class="btn btn-primary" onclick="state.vQuizDone=true; renderMain()">Chấm điểm</button>` : ''}
-                <button class="btn" onclick="generateVocabQuiz()">🔀 Trộn lại</button>
+                <button class="btn" onclick="generateVocabQuiz()">🔀 Đề mới 20 từ</button>
               </div>
             </div>
           </div>
@@ -952,9 +1009,8 @@
         `;
       }
 
-      // Default: List view
       const qStr = (state.vocabSearch || '').toLowerCase();
-      let filtered = savedList.filter(v => {
+      let filtered = activeList.filter(v => {
         if (state.vocabFilter === 'todo' && state.masteredVocab[v.word]) return false;
         if (state.vocabFilter === 'done' && !state.masteredVocab[v.word]) return false;
         if (qStr && !v.word.toLowerCase().includes(qStr) && !v.meaning.toLowerCase().includes(qStr)) return false;
@@ -963,34 +1019,38 @@
 
       return summaryCard + addBox + `
         <div class="card" style="padding:10px 12px;gap:8px">
-          <input type="text" value="${esc(state.vocabSearch)}" oninput="state.vocabSearch=this.value; renderMain()" placeholder="🔍 Tìm từ tiếng Anh hoặc nghĩa tiếng Việt..." style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--border);font-size:13px" />
-          <div class="scroll-x">
-            <button class="btn ${state.vocabFilter==='all'?'btn-active':''}" onclick="state.vocabFilter='all'; renderMain()">Tất cả (${total})</button>
-            <button class="btn ${state.vocabFilter==='todo'?'btn-active':''}" onclick="state.vocabFilter='todo'; renderMain()">🔁 Cần ôn (${todoCnt})</button>
-            <button class="btn ${state.vocabFilter==='done'?'btn-active':''}" onclick="state.vocabFilter='done'; renderMain()">✓ Đã thuộc (${doneCnt})</button>
+          <div class="row wrap">
+            <input type="text" value="${esc(state.vocabSearch||'')}" placeholder="🔍 Tìm từ tiếng Anh hoặc nghĩa tiếng Việt..." oninput="state.vocabSearch=this.value; renderMain()" style="flex:1;min-width:180px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);font-size:13px" />
+            <div class="row">
+              <button class="btn ${state.vocabFilter==='all'?'btn-active':''}" onclick="state.vocabFilter='all'; renderMain()">Tất cả</button>
+              <button class="btn ${state.vocabFilter==='todo'?'btn-active':''}" onclick="state.vocabFilter='todo'; renderMain()">Cần ôn</button>
+              <button class="btn ${state.vocabFilter==='done'?'btn-active':''}" onclick="state.vocabFilter='done'; renderMain()">Đã thuộc</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            ${filtered.length ? filtered.map(v => {
+              const done = !!state.masteredVocab[v.word];
+              const saved = !!state.savedVocab[v.word];
+              return `
+                <div class="vocab-item">
+                  <div style="min-width:0;flex:1">
+                    <div style="font-weight:700;font-size:14px">${esc(v.word)} ${done ? '<span class="pill pill-ok">✓ Đã thuộc</span>' : ''}</div>
+                    <div style="font-size:13px;color:var(--text);margin-top:2px">${esc(v.meaning)}</div>
+                    <div class="sub">${esc(v.source)}</div>
+                  </div>
+                  <div class="row" style="flex-shrink:0">
+                    <button class="btn" style="padding:5px 8px" onclick="speakWord('${escA(v.word)}')" title="Nghe phát âm">🔊</button>
+                    <button class="btn ${done?'btn-success':''}" style="padding:5px 8px" onclick="toggleSavedMastered('${escA(v.word)}')">${done?'✓':'☆'}</button>
+                    ${src === 'saved'
+                      ? `<button class="btn" style="padding:5px 8px;color:var(--error)" onclick="toggleSaveVocab('${escA(v.word)}','','')">✕</button>`
+                      : `<button class="btn ${saved?'btn-success':''}" style="padding:5px 8px" onclick="toggleSaveVocab('${escA(v.word)}','${escA(v.meaning)}','${escA(v.source)}')">${saved?'✓ Lưu':'+ Lưu'}</button>`
+                    }
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="sub" style="text-align:center;padding:16px">Không tìm thấy từ phù hợp.</div>`}
           </div>
         </div>
-        ${filtered.length ? filtered.map(v => {
-          const done = !!state.masteredVocab[v.word];
-          return `
-            <div class="card" style="padding:11px 12px;gap:6px">
-              <div class="row between wrap">
-                <div style="min-width:0">
-                  <div class="row">
-                    <strong style="font-size:15px">${esc(v.word)}</strong>
-                    <button class="btn" style="padding:3px 7px" onclick="speakWord('${escA(v.word)}')" title="Nghe phát âm">🔊</button>
-                  </div>
-                  <div style="color:var(--primary);font-weight:600;margin-top:2px">${esc(v.meaning)}</div>
-                  <div class="sub">${esc(v.source)}</div>
-                </div>
-                <div class="row">
-                  <button class="btn ${done?'btn-success':''}" style="padding:5px 9px" onclick="toggleSavedMastered('${escA(v.word)}')">${done?'✓ Đã thuộc':'☆ Đánh dấu thuộc'}</button>
-                  <button class="btn" style="padding:5px 8px;color:var(--error)" onclick="toggleSaveVocab('${escA(v.word)}','','')">✕</button>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('') : `<div class="card" style="text-align:center;padding:20px" class="sub">Không tìm thấy từ nào khớp bộ lọc.</div>`}
       `;
     }
 
@@ -1001,20 +1061,26 @@
       const submitted1 = !!state.step1Submitted[k];
       const checked2 = !!state.step2Checked[k];
 
+      const b21 = APTIS_TESTS.filter(t => t.batch === '20-21/12');
+      const b18 = APTIS_TESTS.filter(t => t.batch === '18/12');
+      const renderTestBtn = (tObj) => {
+        const done = !!state.step1Submitted[ptKey(state.part, tObj.test)];
+        const active = String(state.testNum) === String(tObj.test);
+        return `<button class="btn ${active?'btn-active':(done?'btn-success':'')}" style="padding:6px 10px" onclick="switchTest('${escA(tObj.test)}')">${done?'✓ ':''}${esc(tObj.title)}${tObj.isNew?' ✨':''}</button>`;
+      };
+      const curTitle = getTestTitle(state.testNum);
       const testBar = `
         <div class="card" style="padding:10px 12px;gap:8px">
-          <div class="row wrap" style="gap:6px">
-            ${[1,16,29,53,54,58].map(t => {
-              const done = !!state.step1Submitted[ptKey(state.part, t)];
-              return `<button class="btn ${state.testNum===t?'btn-active':(done?'btn-success':'')}" style="padding:6px 10px" onclick="switchTest(${t})">${done?'✓ ':''}Trộn ${t}</button>`;
-            }).join('')}
-          </div>
-          <div class="row between wrap" style="gap:6px;padding-top:4px;border-top:1px solid var(--border)">
+          <div class="batch-lbl">🔥 Trọng điểm thi 20–21/12 (6 đề · ✨ Mới thêm):</div>
+          <div class="row wrap" style="gap:6px">${b21.map(renderTestBtn).join('')}</div>
+          <div class="batch-lbl" style="margin-top:2px">📌 Đợt ngày 18/12 (5 đề còn lại):</div>
+          <div class="row wrap" style="gap:6px">${b18.map(renderTestBtn).join('')}</div>
+          <div class="row between wrap" style="gap:6px;padding-top:6px;border-top:1px solid var(--border)">
             <div class="row wrap" style="gap:6px">
               ${[[1,'B1 · Thi thật (2 lượt)'],[2,'B2 · Soát lại'],[3,'B3 · Dịch & Nạp từ'],[4,'B4 · Shadowing']]
                 .map(([s,lbl]) => `<button class="btn ${state.step===s?'btn-active':''}" onclick="switchStep(${s})">${lbl}</button>`).join('')}
             </div>
-            <button class="btn" style="color:var(--error);padding:6px 9px" onclick="resetCurrentTest()" title="Làm lại riêng Trộn ${state.testNum} Part ${state.part}">↺ Làm lại Trộn ${state.testNum}</button>
+            <button class="btn" style="color:var(--error);padding:6px 9px" onclick="resetCurrentTest()" title="Làm lại riêng ${esc(curTitle)} Part ${state.part}">↺ Làm lại ${esc(curTitle)}</button>
           </div>
         </div>
       `;
@@ -1023,7 +1089,7 @@
       if (state.step === 1) {
         const sc = scorePart(state.testNum, state.part, state.s1Ans);
         topStatus = submitted1
-          ? `<div class="ans-box row between wrap"><div><b>Kết quả B1 · Trộn ${state.testNum} Part ${state.part}:</b> ${sc.points}/${sc.maxPoints}đ (${sc.correct}/${sc.total} ý)</div><button class="btn btn-primary" onclick="switchStep(2)">Sang B2 Soát lại →</button></div>`
+          ? `<div class="ans-box row between wrap"><div><b>Kết quả B1 · ${getTestTitle(state.testNum)} Part ${state.part}:</b> ${sc.points}/${sc.maxPoints}đ (${sc.correct}/${sc.total} ý)</div><button class="btn btn-primary" onclick="switchStep(2)">Sang B2 Soát lại →</button></div>`
           : `<div class="card" style="padding:10px 12px"><div class="row between"><div class="sub">Đã chọn: <b>${sc.answered}/${sc.total} ý</b> · Khóa 2 lượt nghe/câu</div><button class="btn btn-primary" onclick="submitStep1Part()">Nộp bài B1</button></div></div>`;
       } else if (state.step === 2) {
         const sc1 = scorePart(state.testNum, state.part, state.s1Ans), sc2 = scorePart(state.testNum, state.part, state.s2Ans);
@@ -1078,7 +1144,7 @@
             return `
               <div class="line-box" style="display:flex;flex-direction:column;gap:8px">
                 <div class="row between">
-                  <button class="btn btn-primary" onclick="state.p2Spk=${idx}; playByUrl('${sp.audioUrl}','Trộn ${q.test} · 14.${idx+1}',${enforce})">▶ Nghe ${esc(sp.label)}</button>
+                  <button class="btn btn-primary" onclick="state.p2Spk=${idx}; playByUrl('${sp.audioUrl}','${getTestTitle(q.test)} · 14.${idx+1}',${enforce})">▶ Nghe ${esc(sp.label)}</button>
                   ${enforce ? `<span class="sub">${state.playCounts[sp.audioUrl]||0}/2 lượt</span>` : ''}
                 </div>
                 <select class="sel" onchange="setAns('${sp.id}',this.value)" ${step===1&&submitted1?'disabled':''}>
@@ -1128,9 +1194,10 @@
           }).join('')}
         `;
       }
-      const srcBadge = q.sourceRef ? `<div class="row wrap" style="gap:6px"><span class="pill">📎 Nguồn: ${esc(q.sourceRef)}</span>${q.navLabel ? `<span class="pill pill-warn">${esc(q.navLabel)}</span>` : ''}</div>` : '';
+      const srcBadge = q.sourceRef ? `<div class="row between wrap" style="gap:6px"><div class="row wrap" style="gap:6px"><span class="pill">📎 Nguồn: ${esc(q.sourceRef)}</span>${q.navLabel ? `<span class="pill pill-warn">${esc(q.navLabel)}</span>` : ''}</div>${step===2 && q.keywords && q.keywords.length ? `<button class="btn" style="padding:4px 8px;font-size:12px" onclick="state.showS2Kw=!state.showS2Kw; renderMain()">${state.showS2Kw?'🙈 Ẩn Keyword':'🎯 Gợi ý Keyword nghe'}</button>` : ''}</div>` : '';
+      const kwHint = (step === 2 && state.showS2Kw && q.keywords && q.keywords.length) ? renderKeywordsBlock(q.keywords) : '';
       const ttsNote = (!q.audioUrl && q.type !== 'part2' && q.variantNote) ? `<div class="tip-box" style="font-size:12px">🔊 ${esc(q.variantNote)}</div>` : '';
-      return `<div class="card">${srcBadge}${ttsNote}${inner}</div>`;
+      return `<div class="card">${srcBadge}${kwHint}${ttsNote}${inner}</div>`;
     }
 
     function renderStudyCard(q) {
@@ -1140,50 +1207,54 @@
       if (q.type === 'mcq') {
         body = `
           <div class="ans-box"><b>Đáp án đúng:</b> ${['A','B','C'][q.answer]}. ${esc(q.options[q.answer])}</div>
+          ${renderKeywordsBlock(q.keywords)}
           <div class="tip-box"><b>🧠 Mẹo ghi nhớ & Bẫy đề:</b> ${esc(q.tip)}</div>
           <div class="line-box">
             ${(q.lines||[]).map(l => `<div><b>${esc(l.spk)}:</b> ${esc(l.en)}</div>`).join('')}
             ${state.showVi && q.viSummary ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);color:var(--muted)"><b>🇻🇳 Dịch nghĩa:</b> ${esc(q.viSummary)}</div>` : ''}
           </div>
-          ${renderVocabBlock(q.vocab || [], `Trộn ${q.test} · Câu ${q.num}`)}
+          ${renderVocabBlock(q.vocab || [], `${getTestTitle(q.test)} · Câu ${q.num}`)}
         `;
       } else if (q.type === 'part2') {
         body = q.speakers.map((sp, i) => `
           <div class="line-box" style="display:flex;flex-direction:column;gap:8px">
             <div class="row between wrap">
-              <button class="btn btn-primary" onclick="state.p2Spk=${i}; playByUrl('${sp.audioUrl}','Trộn ${q.test} · 14.${i+1}',false)">▶ ${esc(sp.label)}</button>
+              <button class="btn btn-primary" onclick="state.p2Spk=${i}; playByUrl('${sp.audioUrl}','${getTestTitle(q.test)} · 14.${i+1}',false)">▶ ${esc(sp.label)}</button>
               <span class="pill pill-ok">${esc(sp.answer)}</span>
             </div>
+            ${renderKeywordsBlock(sp.keywords)}
             ${sp.tip ? `<div class="tip-box" style="padding:7px 10px"><b>🧠 Mẹo nhớ:</b> ${esc(sp.tip)}</div>` : ''}
             <div>${(sp.lines||[]).map(l => `<div>${esc(l.en)}</div>`).join('')}</div>
             ${state.showVi && sp.viSummary ? `<div style="padding-top:7px;border-top:1px dashed var(--border);color:var(--muted)"><b>🇻🇳 Dịch nghĩa:</b> ${esc(sp.viSummary)}</div>` : ''}
-            ${renderVocabBlock(sp.vocab || [], `Trộn ${q.test} · 14.${i+1}`)}
+            ${renderVocabBlock(sp.vocab || [], `${getTestTitle(q.test)} · 14.${i+1}`)}
           </div>
         `).join('');
       } else if (q.type === 'part3') {
         body = `
           ${q.statements.map((st,i)=>`<div class="ans-box"><b>15.${i+1} → ${esc(st.answer)}:</b> ${esc(st.text)}</div>`).join('')}
+          ${renderKeywordsBlock(q.keywords)}
           ${q.tip ? `<div class="tip-box"><b>🧠 Mẹo bắt tín hiệu Câu 15:</b> ${esc(q.tip)}</div>` : ''}
           <div class="line-box">
             ${(q.lines||[]).map(l=>`<div><b>${esc(l.spk)}:</b> ${esc(l.en)}</div>`).join('')}
             ${state.showVi && q.viSummary ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);color:var(--muted);white-space:pre-line"><b>🇻🇳 Dịch nghĩa:</b>\n${esc(q.viSummary)}</div>` : ''}
           </div>
-          ${renderVocabBlock(q.vocab || [], `Trộn ${q.test} · Câu 15`)}
+          ${renderVocabBlock(q.vocab || [], `${getTestTitle(q.test)} · Câu 15`)}
         `;
       } else if (q.type === 'part4') {
         body = `
           ${q.subQuestions.map((sq,i)=>`<div class="ans-box"><b>${q.num}.${i+1} → ${['A','B','C'][sq.answer]}. ${esc(sq.options[sq.answer])}</b> (${esc(sq.text)})</div>`).join('')}
+          ${renderKeywordsBlock(q.keywords)}
           ${q.tip ? `<div class="tip-box"><b>🧠 Mẹo ghi nhớ:</b> ${esc(q.tip)}</div>` : ''}
           <div class="line-box">
             ${(q.lines||[]).map(l=>`<div><b>${esc(l.spk)}:</b> ${esc(l.en)}</div>`).join('')}
             ${state.showVi && q.viSummary ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);color:var(--muted)"><b>🇻🇳 Dịch nghĩa:</b> ${esc(q.viSummary)}</div>` : ''}
           </div>
-          ${renderVocabBlock(q.vocab || [], `Trộn ${q.test} · Câu ${q.num}`)}
+          ${renderVocabBlock(q.vocab || [], `${getTestTitle(q.test)} · Câu ${q.num}`)}
         `;
       }
       const srcRow = q.sourceRef ? `<div class="row wrap" style="gap:6px"><span class="pill">📎 Nguồn: ${esc(q.sourceRef)}</span>${q.navLabel ? `<span class="pill pill-warn">${esc(q.navLabel)}</span>` : ''}</div>` : '';
       const varBox = q.variantNote ? `<div class="tip-box" style="font-size:12px">⚠️ <b>Đối chiếu hình đề dự kiến:</b> ${esc(q.variantNote)}</div>` : '';
-      return `<div class="card"><div class="row between wrap"><strong>Trộn ${q.test} · Câu ${esc(q.navLabel||q.num)}</strong>${mastBtn}</div>${srcRow}${varBox}<div class="sub">${esc(q.prompt)}</div>${body}</div>`;
+      return `<div class="card"><div class="row between wrap"><strong>${getTestTitle(q.test)} · Câu ${esc(q.navLabel||q.num)}</strong>${mastBtn}</div>${srcRow}${varBox}<div class="sub">${esc(q.prompt)}</div>${body}</div>`;
     }
 
     function renderVocabBlock(vocab, source) {
@@ -1206,8 +1277,8 @@
       const viText = q.type === 'part2' ? (q.speakers[state.p2Spk]?.viSummary || '') : (q.viSummary || '');
       return `
         <div class="card">
-          <div class="row between"><strong>🎧 Shadowing · Trộn ${q.test} · Câu ${q.num}</strong><span class="sub">Bấm ▶ để nghe & đọc nhại</span></div>
-          ${q.type==='part2' ? `<div class="scroll-x">${q.speakers.map((sp,i)=>`<button class="btn ${state.p2Spk===i?'btn-active':''}" onclick="state.p2Spk=${i}; renderMain(); playByUrl('${sp.audioUrl}','Trộn ${q.test} · 14.${i+1}',false)">${esc(sp.label)}</button>`).join('')}</div>` : ''}
+          <div class="row between"><strong>🎧 Shadowing · ${getTestTitle(q.test)} · Câu ${q.num}</strong><span class="sub">Bấm ▶ để nghe & đọc nhại</span></div>
+          ${q.type==='part2' ? `<div class="scroll-x">${q.speakers.map((sp,i)=>`<button class="btn ${state.p2Spk===i?'btn-active':''}" onclick="state.p2Spk=${i}; renderMain(); playByUrl('${sp.audioUrl}','${getTestTitle(q.test)} · 14.${i+1}',false)">${esc(sp.label)}</button>`).join('')}</div>` : ''}
           ${(!state.s4ShowEn && !state.s4ShowVi)
             ? `<div class="line-box sub" style="text-align:center">🎧 Đang ẩn chữ để nghe phản xạ. Bấm <b>EN</b> hoặc <b>VI</b> để hiện lại.</div>`
             : `<div class="line-box">${state.s4ShowEn?lines.map(l=>`<div><b>${esc(l.spk)}:</b> ${esc(l.en)}</div>`).join(''):''}${state.s4ShowVi&&viText?`<div style="margin-top:8px;color:var(--muted);white-space:pre-line"><b>🇻🇳</b> ${esc(viText)}</div>`:''}</div>`}
@@ -1221,7 +1292,7 @@
         <div class="scroll-x">
           <button class="btn ${state.drillTab==='tips'?'btn-active':''}" onclick="state.drillTab='tips'; render()">🧠 Thẻ Mẹo & Bẫy (${getAllPartQuestions(state.part).length} câu)</button>
           <button class="btn ${state.drillTab==='flashcards'?'btn-active':''}" onclick="state.drillTab='flashcards'; state.fcIdx=0; state.fcFlipped=false; render()">🃏 Flashcard Từ vựng (${partVocabCount} từ)</button>
-          ${state.part===1 ? `<button class="btn ${state.drillTab==='mix'?'btn-active':''}" onclick="state.drillTab='mix'; if(!state.mixQs.length) generateMixQuiz(); render()">🎲 Thi trộn 6 Đề (13 câu)</button>` : ''}
+          ${state.part===1 ? `<button class="btn ${state.drillTab==='mix'?'btn-active':''}" onclick="state.drillTab='mix'; if(!state.mixQs.length) generateMixQuiz(); render()">🎲 Thi trộn 11 Đề (13 câu)</button>` : ''}
         </div>
       `;
       if (state.drillTab === 'flashcards') return subTabs + renderFlashcards();
@@ -1231,7 +1302,12 @@
 
     function renderTipsDrill() {
       let list = getAllPartQuestions(state.part);
-      if (state.drillTestFilter > 0) list = list.filter(q => q.test === state.drillTestFilter);
+      if (state.drillTestFilter === 'batch21') {
+        const s21 = new Set(APTIS_TESTS.filter(t => t.batch === '20-21/12').map(t => String(t.test)));
+        list = list.filter(q => s21.has(String(q.test)));
+      } else if (state.drillTestFilter && state.drillTestFilter !== 'all') {
+        list = list.filter(q => String(q.test) === String(state.drillTestFilter));
+      }
       if (state.drillFilter === 'todo') list = list.filter(q => !state.masteredQs[q.id]);
       if (state.drillFilter === 'done') list = list.filter(q => !!state.masteredQs[q.id]);
 
@@ -1243,8 +1319,9 @@
             <button class="btn ${state.drillFilter==='done'?'btn-active':''}" onclick="state.drillFilter='done'; renderMain()">✓ Đã thuộc</button>
           </div>
           <div class="row wrap" style="gap:6px">
-            <button class="btn ${state.drillTestFilter===0?'btn-active':''}" style="padding:6px 10px" onclick="state.drillTestFilter=0; renderMain()">Cả 6 đề dự kiến</button>
-            ${[1,16,29,53,54,58].map(t=>`<button class="btn ${state.drillTestFilter===t?'btn-active':''}" style="padding:6px 10px" onclick="state.drillTestFilter=${t}; renderMain()">Trộn ${t}</button>`).join('')}
+            <button class="btn ${state.drillTestFilter==='batch21'?'btn-active':''}" style="padding:6px 10px" onclick="state.drillTestFilter='batch21'; renderMain()">🔥 Đợt 20–21/12 (6 đề)</button>
+            <button class="btn ${state.drillTestFilter==='all'?'btn-active':''}" style="padding:6px 10px" onclick="state.drillTestFilter='all'; renderMain()">Tất cả 11 đề</button>
+            ${APTIS_TESTS.map(tObj=>`<button class="btn ${String(state.drillTestFilter)===String(tObj.test)?'btn-active':''}" style="padding:6px 10px" onclick="state.drillTestFilter='${escA(tObj.test)}'; renderMain()">${esc(tObj.title)}</button>`).join('')}
           </div>
         </div>
       `;
@@ -1257,13 +1334,14 @@
             <div class="card" style="gap:8px">
               <div class="row between wrap">
                 <div class="row">
-                  <span class="pill">Trộn ${q.test} · Câu ${esc(q.navLabel||q.num)}</span>${q.sourceRef?`<span class="pill pill-ok">📎 ${esc(q.sourceRef)}</span>`:""}
-                  <button class="btn btn-primary" style="padding:4px 9px" onclick="playByUrl('${q.audioUrl}','Trộn ${q.test} · Câu ${q.num}',false)">▶ Nghe</button>
+                  <span class="pill">${getTestTitle(q.test)} · Câu ${esc(q.navLabel||q.num)}</span>${q.sourceRef?`<span class="pill pill-ok">📎 ${esc(q.sourceRef)}</span>`:""}
+                  <button class="btn btn-primary" style="padding:4px 9px" onclick="playByUrl('${q.audioUrl}','${getTestTitle(q.test)} · Câu ${q.num}',false)">▶ Nghe</button>
                 </div>
                 <button class="btn ${done?'btn-success':''}" style="padding:4px 9px" onclick="toggleMasteredQ('${q.id}')">${done?'✓ Đã thuộc':'☆ Thuộc lòng'}</button>
               </div>
               <div style="font-weight:600">${esc(q.prompt)}</div>
               <div class="ans-box" style="padding:7px 10px"><b>Đáp án:</b> ${esc(q.options[q.answer])}</div>
+              ${renderKeywordsBlock(q.keywords)}
               <div class="tip-box" style="padding:7px 10px"><b>Mẹo nhớ:</b> ${esc(q.tip)}</div>
               ${(q.vocab&&q.vocab.length) ? `<div class="sub"><b>Từ phải nhớ:</b> ${q.vocab.map(v=>`<b>${esc(v.word)}</b> (${esc(v.meaning)})`).join(' · ')}</div>` : ''}
             </div>
@@ -1272,12 +1350,12 @@
         return `
           <div class="card" style="gap:8px">
             <div class="row between">
-              <span class="pill">Trộn ${q.test} · Câu ${q.num} (Part ${q.part})</span>
+              <span class="pill">${getTestTitle(q.test)} · Câu ${q.num} (Part ${q.part})</span>
               <button class="btn ${done?'btn-success':''}" style="padding:4px 9px" onclick="toggleMasteredQ('${q.id}')">${done?'✓ Đã thuộc':'☆ Thuộc lòng'}</button>
             </div>
             <div class="sub">${esc(q.prompt)}</div>
             ${q.tip ? `<div class="tip-box" style="padding:7px 10px"><b>Mẹo nhớ:</b> ${esc(q.tip)}</div>` : ''}
-            <button class="btn" onclick="state.mode='tests'; state.testNum=${q.test}; state.step=3; state.qIdx=${q.num===17?1:0}; render()">Mở chi tiết dịch & từ vựng (B3) →</button>
+            <button class="btn" onclick="state.mode='tests'; state.testNum='${escA(q.test)}'; state.step=3; state.qIdx=${q.num===17?1:0}; render()">Mở chi tiết dịch & từ vựng (B3) →</button>
           </div>
         `;
       }).join('');
@@ -1292,7 +1370,7 @@
       const head = `
         <div class="card" style="padding:10px 12px;gap:8px">
           <div class="row between wrap">
-            <strong>Từ vựng Part ${state.part} (6 đề): ${doneAll}/${totalAll} đã thuộc</strong>
+            <strong>Từ vựng Part ${state.part} (11 đề): ${doneAll}/${totalAll} đã thuộc</strong>
             <div class="row">
               <button class="btn ${state.fcFilter==='todo'?'btn-active':''}" onclick="state.fcFilter='todo'; state.fcIdx=0; state.fcFlipped=false; renderMain()">Chưa thuộc</button>
               <button class="btn ${state.fcFilter==='all'?'btn-active':''}" onclick="state.fcFilter='all'; state.fcIdx=0; state.fcFlipped=false; renderMain()">Tất cả</button>
@@ -1335,7 +1413,7 @@
         <div class="card" style="padding:12px">
           <div class="row between wrap">
             <div>
-              <strong>🎲 Đề trộn ngẫu nhiên 13 câu Part 1 (từ 6 đề)</strong>
+              <strong>🎲 Đề trộn ngẫu nhiên 13 câu Part 1 (từ 11 đề)</strong>
               <div class="sub">${state.mixSubmitted ? `Kết quả: <b>${correct*2}/26đ (${correct}/13 câu đúng)</b>` : 'Kiểm tra độ thuần thục chống học vẹt thứ tự!'}</div>
             </div>
             <div class="row">
@@ -1350,7 +1428,7 @@
         return `
           <div class="card" style="gap:8px">
             <div class="row between">
-              <div class="row"><strong>Câu ${idx+1}</strong>${state.mixSubmitted ? `<span class="pill">Trộn ${q.test} · Câu ${q.num}</span>` : ''}</div>
+              <div class="row"><strong>Câu ${idx+1}</strong>${state.mixSubmitted ? `<span class="pill">${getTestTitle(q.test)} · Câu ${q.num}</span>` : ''}</div>
               <button class="btn btn-primary" style="padding:4px 9px" onclick="playByUrl('${q.audioUrl}','Đề trộn · Câu ${idx+1}',false)">▶ Nghe</button>
             </div>
             <div>${esc(q.prompt)}</div>
