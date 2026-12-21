@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="theme-color" content="#2563eb" />
-  <link rel="manifest" href="manifest.json?v=20261220_15de" />
+  <link rel="manifest" href="manifest.json?v=20261221_full" />
   <title>APTIS Listening Trọng Điểm 21–22/12 (15 Đề)</title>
   <style>
     :root {
@@ -182,7 +182,7 @@
             <h1>APTIS Listening · Trọng Điểm 21–22/12</h1>
             <span class="pill pill-ok">💾 Tự lưu</span>
           </div>
-          <div id="header-sub" class="sub">4 đề mới 21–22/12 🔥 + 6 đề 20–21/12 + 5 đề 18/12 (15 đề không trùng)</div>
+          <div id="header-sub" class="sub">15 đề trọng điểm (18–22/12) + Chủ đề còn lại (Chính & Backup) · Full Q14–Q17</div>
         </div>
         <div class="row">
           <button class="btn" onclick="openModal('tips-modal')">💡 Mẹo 14–15</button>
@@ -194,9 +194,9 @@
       <!-- Part-by-Part Mastery Tabs + Dedicated Vocab Hub -->
       <div class="scroll-x" style="margin-top:8px">
         <button id="ptab-1" class="btn" onclick="switchPart(1)">Part 1 · 15 đề (195 câu)</button>
-        <button id="ptab-2" class="btn" onclick="switchPart(2)">Part 2 · 15 đề (19 bài PB1/2)</button>
-        <button id="ptab-3" class="btn" onclick="switchPart(3)">Part 3 · 15 đề (60 ý)</button>
-        <button id="ptab-4" class="btn" onclick="switchPart(4)">Part 4 · 15 đề (36 bài PB1/2)</button>
+        <button id="ptab-2" class="btn" onclick="switchPart(2)">Part 2 · 17 mục (22 bài)</button>
+        <button id="ptab-3" class="btn" onclick="switchPart(3)">Part 3 · 17 mục (84 ý)</button>
+        <button id="ptab-4" class="btn" onclick="switchPart(4)">Part 4 · 17 mục (46 bài)</button>
         <button id="ptab-vocab" class="btn" onclick="openVocabHub()">📚 Sổ Từ Vựng (<span id="vocab-tab-count">0</span>)</button>
       </div>
     </header>
@@ -294,7 +294,7 @@
   </div>
 
   <audio id="player" preload="metadata"></audio>
-  <script src="data.js?v=20261220_15de"></script>
+  <script src="data.js?v=20261221_full"></script>
   <script>
     const LOCAL_KEY = 'aptis_listening_du_kien_6tron_v1';
     const SPEEDS = [0.75, 0.85, 1.0, 1.15, 1.25];
@@ -697,10 +697,18 @@
     }
 
     // Actions
-    function switchPart(p) { player.pause(); currentAudioUrl = null; currentCounted = false; state.view = 'practice'; state.part = p; state.qIdx = 0; state.p2Spk = 0; persist(); render(); }
+    function switchPart(p) { player.pause(); currentAudioUrl = null; currentCounted = false; state.view = 'practice'; state.part = p; stopTTS(); if (!getPartQuestions(state.testNum, p).length) { const firstT = APTIS_TESTS.find(t => t.questions.some(q => q.part === p)); if (firstT) state.testNum = String(firstT.test); } state.qIdx = 0; state.p2Spk = 0; persist(); render(); }
     function openVocabHub() { player.pause(); currentAudioUrl = null; currentCounted = false; state.view = 'vocab'; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     function switchMode(m) { player.pause(); currentAudioUrl = null; currentCounted = false; state.mode = m; if (m==='drill'&&state.drillTab==='mix'&&!state.mixQs.length) generateMixQuiz(); render(); }
-    function switchTest(t) { player.pause(); currentAudioUrl = null; currentCounted = false; state.testNum = String(t); state.qIdx = 0; state.p2Spk = 0; state.showS2Kw = false; persist(); render(); }
+    function switchTest(t) {
+      player.pause(); stopTTS(); currentAudioUrl = null; currentCounted = false;
+      state.testNum = String(t); state.qIdx = 0; state.p2Spk = 0; state.showS2Kw = false;
+      if (!getPartQuestions(state.testNum, state.part).length) {
+        const firstP = [2, 3, 4, 1].find(p => getPartQuestions(state.testNum, p).length > 0);
+        if (firstP) state.part = firstP;
+      }
+      persist(); render();
+    }
     function switchStep(s) {
       player.pause(); currentCounted = false; state.step = s;
       if (s === 2) {
@@ -836,7 +844,7 @@
     }
 
     function renderPartHeader() {
-      const allT = APTIS_TESTS.map(t => t.test);
+      const allT = APTIS_TESTS.filter(t => t.questions.some(q => q.part === state.part)).map(t => t.test);
       const totalT = allT.length;
       const doneTests = allT.filter(t => state.step1Submitted[ptKey(state.part, t)]).length;
       const allQs = getAllPartQuestions(state.part);
@@ -957,6 +965,7 @@
       APTIS_TESTS.forEach(t => {
         if (m === 'batch22' && t.batch !== '21-22/12') return;
         if (m === 'batch21' && t.batch !== '20-21/12') return;
+        if (m === 'extra' && t.batch !== 'extra') return;
         const tLabel = t.title || ('Trộn ' + t.test);
         t.questions.forEach(q => {
           const items = q.type === 'part2' ? (q.speakers || []) : [q];
@@ -1002,6 +1011,7 @@
       const src = state.vocabSource || 'batch22';
       const cnt22 = getVocabPool('batch22').length;
       const cnt21 = getVocabPool('batch21').length;
+      const cntExtra = getVocabPool('extra').length;
       const cntAll = getVocabPool('all15').length;
       const cntSaved = Object.keys(state.savedVocab).length;
       const activeList = getVocabPool(src);
@@ -1026,7 +1036,8 @@
           <div class="row wrap" style="gap:6px">
             <button class="btn ${src==='batch22'?'btn-active':''}" onclick="state.vocabSource='batch22'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">🔥 Mới 21–22/12 (${cnt22} từ)</button>
             <button class="btn ${src==='batch21'?'btn-active':''}" onclick="state.vocabSource='batch21'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">📌 Đợt 20–21/12 (${cnt21} từ)</button>
-            <button class="btn ${src==='all15'||src==='all11'?'btn-active':''}" onclick="state.vocabSource='all15'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">📦 Cả 15 đề (${cntAll} từ)</button>
+            <button class="btn ${src==='extra'?'btn-active':''}" onclick="state.vocabSource='extra'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">🧩 Chủ đề còn lại (${cntExtra} từ)</button>
+            <button class="btn ${src==='all15'||src==='all11'?'btn-active':''}" onclick="state.vocabSource='all15'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">📦 Tất cả (${cntAll} từ)</button>
             <button class="btn ${src==='saved'?'btn-active':''}" onclick="state.vocabSource='saved'; state.vFcIdx=0; state.vFcFlipped=false; state.vQuiz=[]; renderMain()">📌 Từ tôi tự lưu (${cntSaved})</button>
           </div>
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
@@ -1202,23 +1213,26 @@
       const b22 = APTIS_TESTS.filter(t => t.batch === '21-22/12');
       const b21 = APTIS_TESTS.filter(t => t.batch === '20-21/12');
       const b18 = APTIS_TESTS.filter(t => t.batch === '18/12');
-      const hasBatches = b22.length > 0 || b21.length > 0 || b18.length > 0;
+      const bExtra = APTIS_TESTS.filter(t => t.batch === 'extra');
+      const hasBatches = b22.length > 0 || b21.length > 0 || b18.length > 0 || bExtra.length > 0;
       const renderTestBtn = (tObj) => {
         const done = !!state.step1Submitted[ptKey(state.part, tObj.test)];
         const active = String(state.testNum) === String(tObj.test);
-        const star = tObj.batch === '21-22/12' ? ' ✨' : '';
+        const star = (tObj.batch === 'extra' || tObj.batch === '21-22/12') ? ' ✨' : '';
         return `<button class="btn ${active?'btn-active':(done?'btn-success':'')}" style="padding:6px 10px" onclick="switchTest('${escA(tObj.test)}')">${done?'✓ ':''}${esc(tObj.title||('Trộn '+tObj.test))}${star}</button>`;
       };
       const curTitle = getTestTitle(state.testNum);
       const testBar = `
         <div class="card" style="padding:10px 12px;gap:8px">
           ${hasBatches ? `
-            <div class="batch-lbl">🔥 Trọng điểm thi 21–22/12 (${b22.length} đề mới ✨ · trùng Trộn 1 & 54 bên dưới):</div>
+            <div class="batch-lbl">🔥 Trọng điểm thi 21–22/12 (${b22.length} đề mới · trùng Trộn 1 & 54 bên dưới):</div>
             <div class="row wrap" style="gap:6px">${b22.map(renderTestBtn).join('')}</div>
             <div class="batch-lbl" style="margin-top:2px">📌 Đợt 20–21/12 (${b21.length} đề):</div>
             <div class="row wrap" style="gap:6px">${b21.map(renderTestBtn).join('')}</div>
             <div class="batch-lbl" style="margin-top:2px">📂 Đợt 18/12 (${b18.length} đề còn lại · gồm Trộn 1 & 54):</div>
             <div class="row wrap" style="gap:6px">${b18.map(renderTestBtn).join('')}</div>
+            <div class="batch-lbl" style="margin-top:2px">🧩 Chủ đề còn lại (Bổ sung đủ Q14–Q17: 6 Chính + 12 Backup ✨):</div>
+            <div class="row wrap" style="gap:6px">${bExtra.map(renderTestBtn).join('')}</div>
           ` : `
             <div class="row wrap" style="gap:6px">${APTIS_TESTS.map(renderTestBtn).join('')}</div>
           `}
